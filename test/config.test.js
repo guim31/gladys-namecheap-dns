@@ -12,7 +12,10 @@ import { PASSWORD } from './helpers/fakeNamecheap.js';
 
 test('the domain: lower case, without scheme, path or final dot', () => {
   assert.equal(parseDomain(' Example.COM '), 'example.com');
-  assert.equal(parseDomain('https://www.example.co.uk/path?x'), 'www.example.co.uk');
+  assert.equal(parseDomain('https://www.example.co.uk/path?x'), 'example.co.uk');
+  assert.equal(parseDomain('www.example.com'), 'example.com');
+  assert.equal(parseDomain('www.com'), 'www.com');
+  assert.equal(parseDomain('Bücher.ch'), 'xn--bcher-kva.ch');
   assert.equal(parseDomain('example.com.'), 'example.com');
   for (const wrong of ['', 'example', 'exa mple.com', '-bad.com', 'a..com', 42]) {
     assert.equal(parseDomain(wrong), null, String(wrong));
@@ -27,7 +30,7 @@ test('a host: relative or full, apex, wildcard, subdomains', () => {
   assert.equal(parseHost('*', 'example.com'), '*');
   assert.equal(parseHost('*.lab', 'example.com'), '*.lab');
   assert.equal(parseHost('nas.lab', 'example.com'), 'nas.lab');
-  for (const wrong of ['a*', 'x.*', '!!', 'a b', '-a', '@@']) {
+  for (const wrong of ['a*', 'x.*', '!!', 'a b', '-a', '@@', '_wildcard', 'x._wildcard']) {
     assert.equal(parseHost(wrong, 'example.com'), null, wrong);
   }
 });
@@ -71,6 +74,11 @@ test('the configuration, with its defaults', () => {
   const many = Array.from({ length: 30 }, (_, i) => `h${i}`).join(',');
   assert.equal(
     normalizeConfig({ domain: 'example.com', password: PASSWORD, hosts: many }).entries.length,
-    20,
+    9,
+  );
+  assert.equal(
+    normalizeConfig({ domain: 'example.com', password: PASSWORD, hosts: many }).malformed,
+    21,
+    'the hosts beyond 9 are said',
   );
 });

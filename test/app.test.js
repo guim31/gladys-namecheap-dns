@@ -267,7 +267,7 @@ test('the widget without configuration says what to do', async (t) => {
   t.after(() => world.app.stop());
   const ack = await world.fake.widgetGet(WIDGET_KEY, { settings: {}, language: 'en' });
   assert.deepEqual(validateWidgetContent(ack.data.content), []);
-  assert.match(ack.data.content.components[0].text, /Dynamic DNS password/);
+  assert.match(ack.data.content.components[0].text, /No domain/);
 });
 
 test('a device added in Gladys gets every state again, and the widget a refresh', async (t) => {
@@ -296,4 +296,90 @@ test('a new configuration checks at once; a removed host is forgotten', async (t
   assert.equal(world.internet.updates.length, 3, 'only the new host is sent');
   assert.equal(world.internet.updates[2].host, '*');
   assert.equal(world.fake.discoveredDevices[1].name, '*.example.com (Namecheap)');
+});
+
+test('"Update now" without a public address read now: red, nothing sent', async (t) => {
+  const world = await createWorld();
+  t.after(() => world.app.stop());
+  world.internet.ipv4 = null;
+  const ack = await world.fake.action(ACTION_KEY, {});
+  assert.equal(ack.success, false);
+  assert.match(ack.error.en, /Public address unknown/);
+  assert.equal(world.internet.updates.length, 2, 'the old address is not sent again');
+});
+
+test('a password refused for one host is not sent for the next ones', async (t) => {
+  const world = await createWorld({
+    config: { ...BASE_CONFIG, password: WRONG_PASSWORD, hosts: '@, www, nas' },
+  });
+  t.after(() => world.app.stop());
+  assert.equal(world.internet.updates.length, 1);
+  for (const host of ['example.com', 'www.example.com', 'nas.example.com']) {
+    assert.equal(
+      world.fake.lastState(`ext:test-integration:host:${host}:result`),
+      'Password refused',
+    );
+  }
+  assert.equal(events(world, TRIGGERS.UPDATE_FAILED).length, 3);
+});
+
+test('saving the configuration again retries a refused host once', async (t) => {
+  const world = await createWorld({ config: { ...BASE_CONFIG, hosts: 'ghost' } });
+  t.after(() => world.app.stop());
+  assert.equal(world.internet.updates.length, 1);
+  world.internet.records.ghost = null; // the user created the record
+  await world.fake.configUpdated({ ...BASE_CONFIG, hosts: 'ghost' });
+  await world.timers.runAll();
+  assert.equal(world.internet.updates.length, 2);
+  assert.equal(
+    world.fake.lastState('ext:test-integration:host:ghost.example.com:result'),
+    'Up to date',
+  );
+});
+
+test('a host removed during a check is forgotten', async (t) => {
+  const world = await createWorld({ check: false });
+  t.after(() => world.app.stop());
+  const original = world.internet.request;
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  world.internet.request = async (url) => {
+    if (url.includes('park-your-domain')) {
+      await gate;
+    }
+    return original(url);
+  };
+  const first = world.timers.runAll();
+  await new Promise((resolve) => setImmediate(resolve));
+  await world.fake.configUpdated({ ...BASE_CONFIG, hosts: '@' });
+  release();
+  await first;
+  await world.timers.runAll();
+  assert.deepEqual(Object.keys(world.store.data.records), ['example.com']);
+});
+
+test('the scene action fails when one host could not be updated', async (t) => {
+  const world = await createWorld({ config: { ...BASE_CONFIG, hosts: '@, ghost' } });
+  t.after(() => world.app.stop());
+  const ack = await world.fake.sceneAction(SCENE_ACTION_KEY, {});
+  assert.equal(ack.success, false);
+  assert.match(ack.error.en, /1 host\(s\) not updated: No such Dynamic DNS record/);
+});
+
+test('the widget shows every host, up to 9, and the public address', async (t) => {
+  const hosts = Array.from({ length: 9 }, (_, i) => `h${i}`);
+  const internet = createFakeInternet();
+  for (const host of hosts) {
+    internet.records[host] = null;
+  }
+  const world = await createWorld({ internet, config: { ...BASE_CONFIG, hosts: hosts.join(',') } });
+  t.after(() => world.app.stop());
+  const ack = await world.fake.widgetGet(WIDGET_KEY, { settings: {}, language: 'en' });
+  assert.deepEqual(validateWidgetContent(ack.data.content), []);
+  const rows = ack.data.content.components
+    .filter((component) => component.type === 'status')
+    .flatMap((component) => component.items);
+  assert.equal(rows.length, 10);
 });

@@ -90,7 +90,7 @@ botón Actualizar**).
 ### Acciones
 
 - **Namecheap: actualizar ahora**: envía cada host a Namecheap, aunque no haya
-  cambiado. Falla si no se ha podido actualizar ninguno. Salidas: **Hosts al
+  cambiado. Falla si no se ha podido actualizar un host. Salidas: **Hosts al
   día**, **Hosts con error**, **IPv4 pública**.
 
 La acción **Actualizar ahora** de la pantalla Configuración hace lo mismo, como
@@ -111,6 +111,8 @@ máximo una vez por minuto.
   dominio use los DNS de Namecheap.
 - **«Un host no tiene registro A + Dynamic DNS»**: cree el registro en Advanced
   DNS. Un registro A normal no basta.
+- Una vez resuelto el problema en Namecheap, guarde de nuevo la configuración
+  o use **Actualizar ahora**: un host rechazado no se reintenta antes.
 - **«No se puede leer la dirección pública»**: Gladys no tiene acceso a
   Internet, o los tres servicios de dirección (ipify, icanhazip, ident.me) son
   inaccesibles.
@@ -119,7 +121,7 @@ máximo una vez por minuto.
 
 ## Límites
 
-- Solo Namecheap, un dominio por instalación, 20 hosts como máximo.
+- Solo Namecheap, un dominio por instalación, 9 hosts como máximo.
 - Solo IPv4: el Dynamic DNS de Namecheap no actualiza AAAA.
 - La dirección pública se lee en tres servicios de Internet; dos deben
   coincidir antes de mover un host: una respuesta errónea nunca cambia su DNS.

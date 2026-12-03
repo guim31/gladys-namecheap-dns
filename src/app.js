@@ -52,6 +52,8 @@ export const TRIGGERS = {
 export const FAILURE_REASONS = Object.values(ERROR_KINDS);
 // Report only: nothing was sent, the public address is not known.
 const NO_ADDRESS = 'no_address';
+// Errors that hold for every host of the domain (one password per domain).
+const DOMAIN_WIDE_KINDS = [ERROR_KINDS.PASSWORD, ERROR_KINDS.DOMAIN, ERROR_KINDS.UNREACHABLE];
 
 export const RETRY_FIRST_MS = 2 * 60 * 1000;
 export const RETRY_MAX_MS = 60 * 60 * 1000;
@@ -105,6 +107,7 @@ export function registerHandlers(gladys, options = {}) {
   let lastForce = 0;
   let lastStatus = null;
   let lastDevices = null;
+  let lastShown = null;
 
   const statusLog = createFailureLog(logger, { recovered: 'Connection status published again' });
   const publishLog = createFailureLog(logger, { recovered: 'States published again' });
@@ -246,21 +249,68 @@ export function registerHandlers(gladys, options = {}) {
     return at.getTime() >= (record.retry_at ?? 0);
   }
 
-  async function syncHost(entry, address, force, at, report) {
+  /** Records a failed update of a host (sent, or skipped after a domain-wide error). */
+  async function recordFailure(entry, record, address, at, report, err, log) {
+    const kind = err instanceof NamecheapError ? err.kind : ERROR_KINDS.SERVER;
+    const answer = err instanceof NamecheapError ? err.answer : '';
+    const failures = (record.key === entry.hash ? (record.failures ?? 0) : 0) + 1;
+    if (record.key !== entry.hash) {
+      record.notified = null; // a new host or password: a new error is news
+    }
+    Object.assign(record, {
+      key: entry.hash,
+      error: kind,
+      error_text: answer,
+      error_address: address,
+      failures,
+      retry_at: PERMANENT_KINDS.includes(kind) ? null : at.getTime() + retryDelay(failures),
+    });
+    log(`${entry.name}: ${err.message}`);
+    report.failed.push(kind);
+    if (record.notified !== kind) {
+      record.notified = kind;
+      await fire(TRIGGERS.UPDATE_FAILED, {
+        device: hostIds(gladys, entry).device,
+        name: entry.name,
+        reason: kind,
+        error: answer,
+      });
+    }
+  }
+
+  /**
+   * @param {object} entry
+   * @param {string|null} address the address to send, null when not known
+   * @param {boolean} force
+   * @param {Date} at
+   * @param {object} report
+   * @param {{ error: Error|null }} domain an error that holds for every host
+   *   of the domain (password, domain, Namecheap unreachable): the next hosts
+   *   are not sent, they get the same error.
+   */
+  async function syncHost(entry, address, force, at, report, domain) {
     const record = state.records[entry.id] ?? {};
     state.records[entry.id] = record;
+    if (!address && force) {
+      report.failed.push(NO_ADDRESS);
+      return;
+    }
     if (!address || (!force && !isDue(entry, record, address, at))) {
       if (record.error && record.key === entry.hash) {
         report.failed.push(record.error);
       } else if (record.ip && record.key === entry.hash) {
         report.ok += 1;
-      } else if (force) {
-        report.failed.push(NO_ADDRESS);
       }
       return;
     }
     const log = hostLog(entry);
     const device = hostIds(gladys, entry).device;
+    if (domain.error) {
+      await recordFailure(entry, record, address, at, report, domain.error, (text) =>
+        logger.debug(text),
+      );
+      return;
+    }
     try {
       const answer = await sendUpdate(entry, address, { request });
       const ip = answer.address ?? address;
@@ -285,27 +335,19 @@ export function registerHandlers(gladys, options = {}) {
         await fire(TRIGGERS.HOST_UPDATED, { device, name: entry.name, ip });
       }
     } catch (err) {
-      const kind = err instanceof NamecheapError ? err.kind : ERROR_KINDS.SERVER;
-      const answer = err instanceof NamecheapError ? err.answer : '';
-      const failures = (record.key === entry.hash ? (record.failures ?? 0) : 0) + 1;
-      Object.assign(record, {
-        key: entry.hash,
-        error: kind,
-        error_text: answer,
-        error_address: address,
-        failures,
-        retry_at: PERMANENT_KINDS.includes(kind) ? null : at.getTime() + retryDelay(failures),
-      });
-      log.fail(`${entry.name}: ${err.message}`);
-      report.failed.push(kind);
-      if (record.notified !== kind) {
-        record.notified = kind;
-        await fire(TRIGGERS.UPDATE_FAILED, {
-          device,
-          name: entry.name,
-          reason: kind,
-          error: answer,
-        });
+      if (err instanceof NamecheapError && DOMAIN_WIDE_KINDS.includes(err.kind)) {
+        domain.error = err;
+      }
+      await recordFailure(entry, record, address, at, report, err, (text) => log.fail(text));
+    }
+  }
+
+  /** Forgets the hosts no longer in the configuration. */
+  function purgeRecords() {
+    const ids = new Set(config.entries.map((entry) => entry.id));
+    for (const id of Object.keys(state.records)) {
+      if (!ids.has(id)) {
+        delete state.records[id];
       }
     }
   }
@@ -337,14 +379,25 @@ export function registerHandlers(gladys, options = {}) {
           logger.info('Public IPv4 address found');
         }
       }
+      // A forced update never sends an address it could not confirm now.
+      const address = force && !detected.confirmed ? null : state.public;
+      const domain = { error: null };
       for (const entry of config.entries) {
-        await syncHost(entry, state.public, force, at, report);
+        await syncHost(entry, address, force, at, report, domain);
       }
       state.last_check = at.toISOString();
     }
+    // The configuration may have changed during the check.
+    purgeRecords();
     await store.save(state);
     await publishAll();
-    refreshWidget();
+    // The widget shows the time of the last check, but its TTL covers that:
+    // a refresh only when something else changed.
+    const shown = JSON.stringify({ ...state, last_check: null });
+    if (force || shown !== lastShown) {
+      lastShown = shown;
+      refreshWidget();
+    }
     return report;
   }
 
@@ -385,10 +438,12 @@ export function registerHandlers(gladys, options = {}) {
     await loaded;
     const previous = JSON.stringify(config);
     config = normalizeConfig(raw);
-    const ids = new Set(config.entries.map((entry) => entry.id));
-    for (const id of Object.keys(state.records)) {
-      if (!ids.has(id)) {
-        delete state.records[id];
+    purgeRecords();
+    // Saving the configuration retries the refused hosts once: the user may
+    // have fixed the record or the domain at Namecheap meanwhile.
+    for (const record of Object.values(state.records)) {
+      if (PERMANENT_KINDS.includes(record.error)) {
+        record.error_address = null;
       }
     }
     if (!configured || JSON.stringify(config) !== previous) {
@@ -415,9 +470,14 @@ export function registerHandlers(gladys, options = {}) {
     }
     lastForce = at;
     logger.info('Update requested');
-    const report = await run(true);
-    schedule(config.interval_ms);
-    return report;
+    try {
+      return await run(true);
+    } catch (err) {
+      logger.error(`Update failed: ${err.message}`);
+      throw new ActionFailure(STATUS_TEXT.unexpected);
+    } finally {
+      schedule(config.interval_ms);
+    }
   }
 
   function reportText(report) {
@@ -466,7 +526,7 @@ export function registerHandlers(gladys, options = {}) {
 
   gladys.onSceneAction(SCENE_ACTION_KEY, async () => {
     const report = await forceUpdate();
-    if (report.ok === 0) {
+    if (report.failed.length > 0) {
       throw new ActionFailure(reportText(report).text);
     }
     return { updated: report.ok, failed: report.failed.length, ip: state.public ?? '' };

@@ -13,7 +13,7 @@ Namecheap only: other dynamic DNS providers have their own integrations.
 
 ## Features
 
-- The hosts of one domain (`@`, `www`, `*`, any subdomain, 20 at most) follow
+- The hosts of one domain (`@`, `www`, `*`, any subdomain, 9 at most) follow
   the public IPv4 address of the home.
 - The public address is read every 5 minutes by default (1 minute to 1 hour)
   from three services in turn; a new address needs two of them to agree.

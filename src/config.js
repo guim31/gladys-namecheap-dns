@@ -15,8 +15,8 @@ export const LANGUAGES = ['en', 'fr', 'de', 'es'];
 // How often the public address is read, in seconds (select of the manifest).
 export const INTERVALS = [60, 300, 900, 1800, 3600];
 
-// More hosts in one configuration is a mistake, not a household.
-export const MAX_HOSTS = 20;
+// The widget shows 10 rows (one status list): the public address and 9 hosts.
+export const MAX_HOSTS = 9;
 
 // Defaults: they MUST stay consistent with the `default` values declared in the
 // `config_schema` of the manifest (test/manifest.test.js).
@@ -39,11 +39,23 @@ const trimmed = (value) => (typeof value === 'string' ? value.trim() : '');
  * @param {unknown} value
  */
 export function parseDomain(value) {
-  const domain = trimmed(value)
+  let domain = trimmed(value)
     .toLowerCase()
     .replace(/^[a-z]+:\/\//, '')
     .replace(/[/?#].*$/, '')
     .replace(/\.$/, '');
+  // "www.example.com" is a host, not the domain Namecheap knows.
+  if (/^www\.[^.]+\.[^.]+/.test(domain)) {
+    domain = domain.slice(4);
+  }
+  // An internationalized domain, in the ASCII form Namecheap expects.
+  if (/[^\x20-\x7e]/.test(domain)) {
+    try {
+      domain = new URL(`http://${domain}`).hostname;
+    } catch {
+      return null;
+    }
+  }
   return DOMAIN.test(domain) ? domain : null;
 }
 
@@ -60,7 +72,8 @@ export function parseHost(text, domain) {
   if (host.endsWith(`.${domain}`)) {
     host = host.slice(0, -domain.length - 1);
   }
-  return HOST.test(host) ? host : null;
+  // "_wildcard" is the id of "*": refused as a literal host.
+  return HOST.test(host) && !/(?:^|\.)_wildcard(?:\.|$)/.test(host) ? host : null;
 }
 
 /** The full name of a host: "@" is the domain, "*" stays a wildcard. */
@@ -128,7 +141,7 @@ export function normalizeConfig(raw = {}) {
     // What is missing, in the order the user fills the form.
     missing: !domainText ? 'noDomain' : !domain ? 'badDomain' : !password ? 'noPassword' : null,
     entries,
-    malformed: parsed.malformed,
+    malformed: parsed.malformed + Math.max(0, parsed.hosts.length - MAX_HOSTS),
     noHost: Boolean(domain && parsed.hosts.length === 0),
     interval_ms: (INTERVALS.includes(interval) ? interval : Number(DEFAULT_CONFIG.interval)) * 1000,
     language: LANGUAGES.includes(config.language) ? config.language : DEFAULT_CONFIG.language,

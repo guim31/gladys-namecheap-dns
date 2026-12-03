@@ -95,7 +95,7 @@ anzeigen**) und die Schaltfläche (**Schaltfläche Aktualisieren anzeigen**) aus
 ### Aktionen
 
 - **Namecheap: jetzt aktualisieren**: Sendet jeden Host an Namecheap, auch
-  unverändert. Schlägt fehl, wenn keiner aktualisiert werden konnte. Ausgaben:
+  unverändert. Schlägt fehl, wenn ein Host nicht aktualisiert werden konnte. Ausgaben:
   **Aktuelle Hosts**, **Hosts mit Fehler**, **Öffentliche IPv4**.
 
 Die Aktion **Jetzt aktualisieren** im Bildschirm Konfiguration macht dasselbe,
@@ -117,6 +117,9 @@ höchstens einmal pro Minute.
   Domain die DNS von Namecheap nutzt.
 - **„Ein Host hat bei Namecheap keinen A + Dynamic DNS Record“**: Lege den
   Eintrag in Advanced DNS an. Ein gewöhnlicher A-Eintrag reicht nicht.
+- Ist das Problem bei Namecheap behoben, speichere die Konfiguration erneut
+  oder nutze **Jetzt aktualisieren**: Ein abgelehnter Host wird vorher nicht
+  wiederholt.
 - **„Die öffentliche Adresse kann nicht gelesen werden“**: Gladys hat keinen
   Internetzugang, oder die drei Adressdienste (ipify, icanhazip, ident.me) sind
   nicht erreichbar.
@@ -125,7 +128,7 @@ höchstens einmal pro Minute.
 
 ## Grenzen
 
-- Nur Namecheap, eine Domain pro Installation, höchstens 20 Hosts.
+- Nur Namecheap, eine Domain pro Installation, höchstens 9 Hosts.
 - Nur IPv4: Das Dynamic DNS von Namecheap hat kein AAAA-Update.
 - Die öffentliche Adresse wird bei drei Internetdiensten gelesen; zwei müssen
   übereinstimmen, bevor ein Host verschoben wird: Eine falsche Antwort ändert

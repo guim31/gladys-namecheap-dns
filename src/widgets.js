@@ -8,7 +8,7 @@
 import { WIDGET_COLORS } from '@gladysassistant/integration-sdk';
 import { ERROR_KINDS, RESULTS } from './namecheap.js';
 import { hostIds, resultOf } from './devices.js';
-import { RESULT_TEXT, formatDate, pick } from './texts.js';
+import { RESULT_TEXT, STATUS_TEXT, formatDate, pick } from './texts.js';
 
 export const WIDGET_KEY = 'status';
 export const WIDGET_ACTION = 'update_now';
@@ -34,12 +34,6 @@ export const TEXT = {
     de: 'Letzte Prüfung: {time}',
     es: 'Última comprobación: {time}',
   },
-  empty: {
-    en: 'No host: enter the domain and its Dynamic DNS password.',
-    fr: 'Aucun hôte : saisissez le domaine et son mot de passe Dynamic DNS.',
-    de: 'Kein Host: Gib die Domain und ihr Dynamic-DNS-Passwort ein.',
-    es: 'Ningún host: introduzca el dominio y su contraseña Dynamic DNS.',
-  },
 };
 
 const COLORS = {
@@ -60,7 +54,10 @@ const enabled = (value) => value !== false && value !== 'false';
 export function buildWidgetContent(gladys, config, state, { settings = {}, language } = {}) {
   const lang = language ?? config.language;
   if (config.entries.length === 0) {
-    return { ttl_seconds: 300, components: [{ type: 'text', text: pick(TEXT.empty, lang) }] };
+    return {
+      ttl_seconds: 300,
+      components: [{ type: 'text', text: pick(STATUS_TEXT[config.missing ?? 'noHost'], lang) }],
+    };
   }
   const items = [];
   if (enabled(settings.show_public_ip)) {
@@ -82,6 +79,8 @@ export function buildWidgetContent(gladys, config, state, { settings = {}, langu
       color: COLORS[result] ?? WIDGET_COLORS.DANGER,
     });
   }
+  // One status list of 10 rows at most: the public address and the 9 hosts
+  // of the configuration (MAX_HOSTS).
   const components = [{ type: 'status', items: items.slice(0, MAX_ROWS) }];
   if (state.last_check) {
     components.unshift({

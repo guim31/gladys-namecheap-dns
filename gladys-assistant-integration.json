@@ -461,10 +461,10 @@
         "es": "Namecheap: actualizar ahora"
       },
       "description": {
-        "en": "Sends every host to Namecheap. Fails when none could be updated.",
-        "fr": "Envoie chaque hôte à Namecheap. Échoue si aucun n'a pu être mis à jour.",
-        "de": "Sendet jeden Host an Namecheap. Schlägt fehl, wenn keiner aktualisiert werden konnte.",
-        "es": "Envía cada host a Namecheap. Falla si no se ha podido actualizar ninguno."
+        "en": "Sends every host to Namecheap. Fails when a host could not be updated.",
+        "fr": "Envoie chaque hôte à Namecheap. Échoue si un hôte n'a pas pu être mis à jour.",
+        "de": "Sendet jeden Host an Namecheap. Schlägt fehl, wenn ein Host nicht aktualisiert werden konnte.",
+        "es": "Envía cada host a Namecheap. Falla si no se ha podido actualizar un host."
       },
       "timeout_seconds": 90,
       "outputs": [

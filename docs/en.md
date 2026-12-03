@@ -85,7 +85,7 @@ check and an **Update now** button. Its settings hide the public address
 ### Actions
 
 - **Namecheap: update now**: sends every host to Namecheap, even unchanged.
-  Fails when none could be updated. Outputs: **Hosts up to date**, **Hosts in
+  Fails when a host could not be updated. Outputs: **Hosts up to date**, **Hosts in
   error**, **Public IPv4**.
 
 The **Update now** action of the Configuration screen does the same, at most
@@ -106,6 +106,8 @@ once a minute.
   domain uses the Namecheap DNS.
 - **"A host has no A + Dynamic DNS record"**: create the record in Advanced
   DNS. An ordinary A record is not enough.
+- Once the problem is fixed at Namecheap, save the configuration again or use
+  **Update now**: a refused host is not retried before.
 - **"The public address cannot be read"**: Gladys has no Internet access, or
   the three address services (ipify, icanhazip, ident.me) are unreachable.
 - For details, start the integration with the `LOG_LEVEL=debug` environment
@@ -113,7 +115,7 @@ once a minute.
 
 ## Limits
 
-- Namecheap only, one domain per installation, 20 hosts at most.
+- Namecheap only, one domain per installation, 9 hosts at most.
 - IPv4 only: Namecheap Dynamic DNS has no AAAA update.
 - The public address is read from three Internet services; two must agree
   before a host is moved, so one wrong answer never changes your DNS.

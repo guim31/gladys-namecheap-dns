@@ -90,7 +90,7 @@ jour**).
 ### Actions
 
 - **Namecheap : mettre à jour maintenant** : envoie chaque hôte à Namecheap,
-  même inchangé. Échoue si aucun n'a pu être mis à jour. Sorties : **Hôtes à
+  même inchangé. Échoue si un hôte n'a pas pu être mis à jour. Sorties : **Hôtes à
   jour**, **Hôtes en erreur**, **IPv4 publique**.
 
 L'action **Mettre à jour maintenant** de l'écran Configuration fait de même, au
@@ -112,6 +112,9 @@ plus une fois par minute.
 - **« Un hôte n'a pas d'enregistrement A + Dynamic DNS »** : créez
   l'enregistrement dans Advanced DNS. Un enregistrement A ordinaire ne suffit
   pas.
+- Une fois le problème réglé chez Namecheap, enregistrez de nouveau la
+  configuration ou utilisez **Mettre à jour** : un hôte refusé n'est pas
+  retenté avant.
 - **« L'adresse publique ne peut pas être lue »** : Gladys n'a pas accès à
   Internet, ou les trois services d'adresse (ipify, icanhazip, ident.me) sont
   injoignables.
@@ -120,7 +123,7 @@ plus une fois par minute.
 
 ## Limites
 
-- Namecheap seulement, un domaine par installation, 20 hôtes au plus.
+- Namecheap seulement, un domaine par installation, 9 hôtes au plus.
 - IPv4 seulement : le Dynamic DNS de Namecheap ne met pas à jour l'AAAA.
 - L'adresse publique est lue auprès de trois services Internet ; deux doivent
   être d'accord avant de déplacer un hôte : une réponse fausse ne change jamais

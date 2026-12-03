@@ -135,10 +135,16 @@ export const STATUS_TEXT = {
     es: 'Ningún host válido: escriba @ para el propio dominio, www, * o un subdominio.',
   },
   malformed: {
-    en: 'A host is not valid and is ignored: check the configuration.',
-    fr: "Un hôte n'est pas valide et est ignoré : vérifiez la configuration.",
-    de: 'Ein Host ist ungültig und wird ignoriert: Prüfe die Konfiguration.',
-    es: 'Un host no es válido y se ignora: revise la configuración.',
+    en: 'A host is not valid, or beyond the 9 allowed, and is ignored: check the configuration.',
+    fr: "Un hôte n'est pas valide, ou dépasse les 9 permis, et est ignoré : vérifiez la configuration.",
+    de: 'Ein Host ist ungültig oder über den 9 erlaubten und wird ignoriert: Prüfe die Konfiguration.',
+    es: 'Un host no es válido, o supera los 9 permitidos, y se ignora: revise la configuración.',
+  },
+  unexpected: {
+    en: 'The update failed because of an unexpected error: see the logs.',
+    fr: "La mise à jour a échoué à cause d'une erreur inattendue : voir les logs.",
+    de: 'Das Update ist wegen eines unerwarteten Fehlers fehlgeschlagen: Sieh in den Protokollen nach.',
+    es: 'La actualización ha fallado por un error inesperado: consulte los registros.',
   },
   [ERROR_KINDS.PASSWORD]: {
     en: 'Namecheap refuses the password: copy the Dynamic DNS password of the domain again.',
