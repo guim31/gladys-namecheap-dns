@@ -439,11 +439,13 @@ export function registerHandlers(gladys, options = {}) {
     const previous = JSON.stringify(config);
     config = normalizeConfig(raw);
     purgeRecords();
-    // Saving the configuration retries the refused hosts once: the user may
-    // have fixed the record or the domain at Namecheap meanwhile.
-    for (const record of Object.values(state.records)) {
-      if (PERMANENT_KINDS.includes(record.error)) {
-        record.error_address = null;
+    // Saving the configuration (not a restart) retries the refused hosts
+    // once: the user may have fixed the record or the domain at Namecheap.
+    if (configured) {
+      for (const record of Object.values(state.records)) {
+        if (PERMANENT_KINDS.includes(record.error)) {
+          record.error_address = null;
+        }
       }
     }
     if (!configured || JSON.stringify(config) !== previous) {
@@ -454,6 +456,7 @@ export function registerHandlers(gladys, options = {}) {
     }
     configured = true;
     await publishAll();
+    refreshWidget();
     schedule(0);
   }
 
@@ -529,7 +532,7 @@ export function registerHandlers(gladys, options = {}) {
     if (report.failed.length > 0) {
       throw new ActionFailure(reportText(report).text);
     }
-    return { updated: report.ok, failed: report.failed.length, ip: state.public ?? '' };
+    return { updated: report.ok, ip: state.public ?? '' };
   });
 
   gladys.onWidgetGet(WIDGET_KEY, async ({ settings, language }) => {

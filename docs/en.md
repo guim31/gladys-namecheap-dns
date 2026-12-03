@@ -85,8 +85,7 @@ check and an **Update now** button. Its settings hide the public address
 ### Actions
 
 - **Namecheap: update now**: sends every host to Namecheap, even unchanged.
-  Fails when a host could not be updated. Outputs: **Hosts up to date**, **Hosts in
-  error**, **Public IPv4**.
+  Fails when a host could not be updated. Outputs: **Hosts up to date**, **Public IPv4**.
 
 The **Update now** action of the Configuration screen does the same, at most
 once a minute.

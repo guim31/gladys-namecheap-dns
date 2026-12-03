@@ -96,7 +96,7 @@ anzeigen**) und die Schaltfläche (**Schaltfläche Aktualisieren anzeigen**) aus
 
 - **Namecheap: jetzt aktualisieren**: Sendet jeden Host an Namecheap, auch
   unverändert. Schlägt fehl, wenn ein Host nicht aktualisiert werden konnte. Ausgaben:
-  **Aktuelle Hosts**, **Hosts mit Fehler**, **Öffentliche IPv4**.
+  **Aktuelle Hosts**, **Öffentliche IPv4**.
 
 Die Aktion **Jetzt aktualisieren** im Bildschirm Konfiguration macht dasselbe,
 höchstens einmal pro Minute.

@@ -479,16 +479,6 @@
           }
         },
         {
-          "key": "failed",
-          "type": "number",
-          "label": {
-            "en": "Hosts in error",
-            "fr": "Hôtes en erreur",
-            "de": "Hosts mit Fehler",
-            "es": "Hosts con error"
-          }
-        },
-        {
           "key": "ip",
           "type": "string",
           "label": {

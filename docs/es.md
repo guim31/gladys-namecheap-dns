@@ -91,7 +91,7 @@ botón Actualizar**).
 
 - **Namecheap: actualizar ahora**: envía cada host a Namecheap, aunque no haya
   cambiado. Falla si no se ha podido actualizar un host. Salidas: **Hosts al
-  día**, **Hosts con error**, **IPv4 pública**.
+  día**, **IPv4 pública**.
 
 La acción **Actualizar ahora** de la pantalla Configuración hace lo mismo, como
 máximo una vez por minuto.

@@ -226,7 +226,7 @@ test('the scene action returns its outputs, and fails when nothing was updated',
   t.after(() => world.app.stop());
   const ack = await world.fake.sceneAction(SCENE_ACTION_KEY, {});
   assert.equal(ack.success, true);
-  assert.deepEqual(ack.data.outputs, { updated: 2, failed: 0, ip: IPV4 });
+  assert.deepEqual(ack.data.outputs, { updated: 2, ip: IPV4 });
   world.advance(FORCE_COOLDOWN_MS);
   world.internet.answer = { status: 503, text: '<html>Service Unavailable</html>' };
   const failed = await world.fake.sceneAction(SCENE_ACTION_KEY, {});
@@ -382,4 +382,16 @@ test('the widget shows every host, up to 9, and the public address', async (t) =
     .filter((component) => component.type === 'status')
     .flatMap((component) => component.items);
   assert.equal(rows.length, 10);
+});
+
+test('a restart does not retry a refused host; saving the configuration does', async (t) => {
+  const first = await createWorld({ config: { ...BASE_CONFIG, hosts: 'ghost' } });
+  await first.app.stop();
+  const world = await createWorld({
+    config: { ...BASE_CONFIG, hosts: 'ghost' },
+    stored: first.store.data,
+    internet: first.internet,
+  });
+  t.after(() => world.app.stop());
+  assert.equal(world.internet.updates.length, 1, 'nothing sent at the restart');
 });

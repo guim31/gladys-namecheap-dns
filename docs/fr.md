@@ -91,7 +91,7 @@ jour**).
 
 - **Namecheap : mettre à jour maintenant** : envoie chaque hôte à Namecheap,
   même inchangé. Échoue si un hôte n'a pas pu être mis à jour. Sorties : **Hôtes à
-  jour**, **Hôtes en erreur**, **IPv4 publique**.
+  jour**, **IPv4 publique**.
 
 L'action **Mettre à jour maintenant** de l'écran Configuration fait de même, au
 plus une fois par minute.

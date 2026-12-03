@@ -137,7 +137,7 @@ export const STATUS_TEXT = {
   malformed: {
     en: 'A host is not valid, or beyond the 9 allowed, and is ignored: check the configuration.',
     fr: "Un hôte n'est pas valide, ou dépasse les 9 permis, et est ignoré : vérifiez la configuration.",
-    de: 'Ein Host ist ungültig oder über den 9 erlaubten und wird ignoriert: Prüfe die Konfiguration.',
+    de: 'Ein Host ist ungültig oder überschreitet die erlaubten 9 und wird ignoriert: Prüfe die Konfiguration.',
     es: 'Un host no es válido, o supera los 9 permitidos, y se ignora: revise la configuración.',
   },
   unexpected: {
