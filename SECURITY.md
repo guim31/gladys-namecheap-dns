@@ -30,6 +30,17 @@ Gladys before reporting a problem.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+What the integration handles:
+
+- the **Dynamic DNS password** of the domain, a secret of the Gladys
+  configuration: sent only to `dynamicdns.park-your-domain.com` over HTTPS,
+  never logged nor written to disk;
+- under `/data`, `namecheap-state.json`: the public address, and per host the
+  last address Namecheap accepted, the last error and a short hash of the
+  password (to notice a new password);
+- outgoing HTTPS requests only: Namecheap, and three public address services
+  (api.ipify.org, ipv4.icanhazip.com, 4.ident.me). No port is opened.
+
 Out of scope: Gladys Assistant itself (see its
 [security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
-and the third-party services and devices the integration talks to.
+and the third-party services the integration talks to.

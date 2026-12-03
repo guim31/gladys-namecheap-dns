@@ -1,61 +1,122 @@
-# Demo Devices Template
+# Namecheap Dynamic DNS
 
-This is the user documentation of the integration. Gladys re-hosts this file
-and shows a permanent **Documentation** link to it in the Configuration screen
-(in the user's language, with English as the fallback) — it is when
-configuring that the user needs it most. Keep the short onboarding hints in
-the `section` blocks of the manifest `config_schema`; put the long
-step-by-step (screenshots, troubleshooting…) here.
+Keep the hosts of a domain registered at [Namecheap](https://www.namecheap.com)
+pointed at the public IPv4 address of your home: `example.com`, `www`, `*`, `nas`…
+Gladys reads the public address regularly and tells Namecheap as soon as it
+changes. This integration is **for Namecheap only**: for another dynamic DNS
+provider, look for its own integration in the store.
 
-## What you get
+> **Developed without the hardware: feedback welcome.** This integration was
+> tested against the real Namecheap service (refused password, unknown domain)
+> but without a Namecheap domain nor a real Gladys installation: the successful
+> update was tested against a simulated service built from Namecheap's
+> documented answer. If something does not work as described, please say so on
+> the [Gladys forum](https://community.gladysassistant.com) or in the
+> [issues](https://github.com/guim31/gladys-namecheap-dns/issues).
 
-Six demo devices show up after installation: a weather station (real data
-from Open-Meteo), a switch, a dimmable light, a smart plug with power
-metering, a motion sensor and a camera.
+## What you need
 
-## Configuration
+- Gladys Assistant 5.1.0 or later, with Internet access.
+- A domain at Namecheap that uses the Namecheap DNS (BasicDNS, PremiumDNS or
+  FreeDNS of Namecheap).
+- **Dynamic DNS turned on** for the domain, and for each host an **A + Dynamic
+  DNS Record**. IPv4 only: Namecheap Dynamic DNS does not update AAAA records.
 
-1. Open the **Configuration** tab of the integration.
-2. Set the **latitude** and **longitude** the demo weather station should
-   observe (they default to Paris), and pick your temperature unit.
-   The **refresh interval** sets how often the weather station and the
-   plug's power are read: every 5 minutes by default, every minute at most.
-3. Save: the devices appear in the **Discovery** tab, ready to be added.
+## Set up
 
-The **Prefer the local connection** toggle drives the demo plug: it reports
-the channel it actually uses as a badge (local or cloud), with an orange dot
-when it runs degraded (local refused, cloud fallback).
+1. In the Namecheap dashboard, open **Domain List**, then **Manage** next to the
+   domain, then the **Advanced DNS** tab.
+2. Under **Dynamic DNS**, turn the switch on and copy the **Dynamic DNS
+   Password** shown. It is not the password of your Namecheap account.
+3. Under **Host Records**, add an **A + Dynamic DNS Record** for each host: `@`
+   for the domain itself, `www`, `*` for every subdomain, or a name of your
+   choice. The value can be anything (`127.0.0.1`): Gladys replaces it.
+4. In Gladys, open **Integrations**, then this integration, then
+   **Configuration**, and fill in:
+   - **Domain**: the domain, like `example.com` (without `www`).
+   - **Dynamic DNS password**: the password copied at step 2.
+   - **Hosts**: the hosts created at step 3, separated by commas, like
+     `@, www`. `@` by default. A host written in full (`www.example.com`) is
+     accepted.
+   - **Check of the public address**: how often the public address is read, 5
+     minutes by default. Namecheap itself is only called when a host must
+     change.
+   - **Language of the integration texts**: the language of the feature names
+     and of the results.
+5. Save. The connection status says what is missing or what Namecheap refused.
+6. In the **Discover** tab, add the devices you want to follow.
 
-## Actions
+## Devices
 
-- **Test the weather provider** — performs a live request to Open-Meteo and
-  shows the current temperature and humidity under the button.
-- **Identify a device** — pick one of your devices in the list and it will
-  signal itself (the demo light "blinks" in the logs).
+- **One device per host** ("www.example.com (Namecheap)"), with three texts:
+  - **Last address sent**: the last address Namecheap accepted.
+  - **Last result**: `Up to date`, `Waiting`, or the last error (password
+    refused, domain not found, no such Dynamic DNS record, Namecheap
+    unreachable…).
+  - **Last update**: when Namecheap last accepted an update.
+- **Public address (Namecheap)**: the **Public IPv4** of the home.
 
-## Scenes
-
-The integration adds its own cards to the scene editor (Gladys 5.1 or
-later), under the **Integrations** category:
-
-- **Motion detected** (trigger) — starts the scene when a demo motion sensor
-  sees something move. Optionally pick the sensor and what moved (person,
-  animal); left empty, any detection matches. The following actions can
-  read what moved with `{{triggerEvent.data.target}}`.
-- **Identify a device** (action) — makes the chosen device signal itself.
-  It returns whether the device could signal itself, so the following
-  actions can depend on it.
+The update is sent only when the public address differs from the one Namecheap
+last accepted, when a host or the password changes, or on demand. What
+Namecheap accepted is kept, so a restart of Gladys sends nothing. A failed
+update is retried after 2, 4, 8… minutes (one hour at most); a refused
+password, an unknown domain or a missing record waits for a new address or a
+new configuration.
 
 ## Dashboard
 
-Add the **Demo status** widget to a dashboard: it shows the live
-temperature of the weather station and the power of the office plug, the
-connection the plug currently uses (orange when degraded) and the observed
-location. Its **Identify the light** button makes the demo light signal
-itself.
+The **Namecheap Dynamic DNS** widget shows the public address, one row per
+host (its address when up to date, the error otherwise), the time of the last
+check and an **Update now** button. Its settings hide the public address
+(**Show the public address**) and the button (**Show the Update button**).
+
+## Scenes
+
+### Triggers
+
+- **Namecheap: public address changed**: the public IPv4 address of the home
+  changed. Variables: **New address**, **Previous address**.
+- **Namecheap: host updated**: Namecheap pointed a host at a new address.
+  Filter: **Host**. Variables: **Host**, **New address**.
+- **Namecheap: update failed**: a host could not be updated, once per error and
+  not at every retry. Filters: **Host**, **Reason**. Variables: **Host**,
+  **Reason**, **Namecheap answer**.
+
+### Actions
+
+- **Namecheap: update now**: sends every host to Namecheap, even unchanged.
+  Fails when none could be updated. Outputs: **Hosts up to date**, **Hosts in
+  error**, **Public IPv4**.
+
+The **Update now** action of the Configuration screen does the same, at most
+once a minute.
+
+### Scene ideas
+
+- Receive a message when the public address of the home changes.
+- Receive a message when an update fails with the reason **Password
+  refused**.
 
 ## Troubleshooting
 
-The integration logs everything it does: check the integration logs from the
-Gladys UI (or `docker logs` on the host) with `LOG_LEVEL=debug` for the full
-detail.
+- **"Namecheap refuses the password"**: copy the Dynamic DNS password of the
+  domain again (Advanced DNS). Turning Dynamic DNS off and on again gives a new
+  password.
+- **"Namecheap does not find the domain"**: check the spelling, and that the
+  domain uses the Namecheap DNS.
+- **"A host has no A + Dynamic DNS record"**: create the record in Advanced
+  DNS. An ordinary A record is not enough.
+- **"The public address cannot be read"**: Gladys has no Internet access, or
+  the three address services (ipify, icanhazip, ident.me) are unreachable.
+- For details, start the integration with the `LOG_LEVEL=debug` environment
+  variable. The password never appears in the logs.
+
+## Limits
+
+- Namecheap only, one domain per installation, 20 hosts at most.
+- IPv4 only: Namecheap Dynamic DNS has no AAAA update.
+- The public address is read from three Internet services; two must agree
+  before a host is moved, so one wrong answer never changes your DNS.
+- Behind a CGNAT (some 4G and fibre boxes), the public address is shared and
+  dynamic DNS cannot reach your home.
+- Not affiliated with Namecheap, Inc.

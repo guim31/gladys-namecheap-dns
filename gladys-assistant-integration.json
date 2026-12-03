@@ -1,177 +1,549 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "Namecheap Dynamic DNS",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Keeps the hosts of your Namecheap domain pointed at the public IPv4 address of your home.",
+    "fr": "Garde les hôtes de votre domaine Namecheap pointés sur l'adresse IPv4 publique de votre maison.",
+    "de": "Hält die Hosts deiner Namecheap-Domain auf der öffentlichen IPv4-Adresse deines Zuhauses.",
+    "es": "Mantiene los hosts de su dominio Namecheap apuntando a la IPv4 pública de su casa."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "docker_image": "ghcr.io/guim31/gladys-namecheap-dns:1.0.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-namecheap-dns/main/cover.png",
+  "categories": ["network"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Namecheap Dynamic DNS",
+        "fr": "DNS dynamique Namecheap",
+        "de": "Dynamisches DNS von Namecheap",
+        "es": "DNS dinámico de Namecheap"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "In the Namecheap dashboard, open Domain List → Manage → Advanced DNS: turn on Dynamic DNS, copy its password, and create an A + Dynamic DNS record for each host. Namecheap is only called when the public address changes. IPv4 only. Not affiliated with Namecheap.",
+        "fr": "Dans le tableau de bord Namecheap, ouvrez Domain List → Manage → Advanced DNS : activez Dynamic DNS, copiez son mot de passe et créez un enregistrement A + Dynamic DNS par hôte. Namecheap n'est appelé que si l'adresse publique change. IPv4 seulement. Non affilié à Namecheap.",
+        "de": "Öffne im Namecheap-Dashboard Domain List → Manage → Advanced DNS: Schalte Dynamic DNS ein, kopiere sein Passwort und lege für jeden Host einen A + Dynamic DNS Record an. Namecheap wird nur aufgerufen, wenn sich die öffentliche Adresse ändert. Nur IPv4. Nicht mit Namecheap verbunden.",
+        "es": "En el panel de Namecheap, abra Domain List → Manage → Advanced DNS: active Dynamic DNS, copie su contraseña y cree un registro A + Dynamic DNS por host. Solo se llama a Namecheap cuando cambia la dirección pública. Solo IPv4. Sin relación con Namecheap."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://www.namecheap.com/support/knowledgebase/article.aspx/595/11/how-do-i-enable-dynamic-dns-for-a-domain/",
+          "label": {
+            "en": "Enable Dynamic DNS at Namecheap",
+            "fr": "Activer Dynamic DNS chez Namecheap",
+            "de": "Dynamic DNS bei Namecheap einschalten",
+            "es": "Activar Dynamic DNS en Namecheap"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "domain",
+      "type": "string",
+      "label": {
+        "en": "Domain",
+        "fr": "Domaine",
+        "de": "Domain",
+        "es": "Dominio"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "description": {
+        "en": "The domain registered at Namecheap, without www.",
+        "fr": "Le domaine enregistré chez Namecheap, sans www.",
+        "de": "Die bei Namecheap registrierte Domain, ohne www.",
+        "es": "El dominio registrado en Namecheap, sin www."
+      },
+      "required": false
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "password",
+      "type": "secret",
+      "label": {
+        "en": "Dynamic DNS password",
+        "fr": "Mot de passe Dynamic DNS",
+        "de": "Dynamic-DNS-Passwort",
+        "es": "Contraseña Dynamic DNS"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "description": {
+        "en": "Shown under Dynamic DNS in Advanced DNS. It is not your account password.",
+        "fr": "Affiché sous Dynamic DNS dans Advanced DNS. Ce n'est pas le mot de passe de votre compte.",
+        "de": "Wird unter Dynamic DNS in Advanced DNS angezeigt. Es ist nicht das Passwort deines Kontos.",
+        "es": "Se muestra bajo Dynamic DNS en Advanced DNS. No es la contraseña de su cuenta."
+      },
+      "required": false
     },
     {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "key": "hosts",
+      "type": "string",
+      "label": {
+        "en": "Hosts",
+        "fr": "Hôtes",
+        "de": "Hosts",
+        "es": "Hosts"
+      },
+      "description": {
+        "en": "Separated by commas: @ for the domain itself, www, * for the wildcard, or a subdomain. Each needs an A + Dynamic DNS record.",
+        "fr": "Séparés par des virgules : @ pour le domaine lui-même, www, * pour le joker, ou un sous-domaine. Chacun demande un enregistrement A + Dynamic DNS.",
+        "de": "Durch Kommas getrennt: @ für die Domain selbst, www, * als Platzhalter oder eine Subdomain. Jeder braucht einen A + Dynamic DNS Record.",
+        "es": "Separados por comas: @ para el propio dominio, www, * para el comodín o un subdominio. Cada uno necesita un registro A + Dynamic DNS."
+      },
       "required": false,
-      "default": "celsius",
+      "default": "@"
+    },
+    {
+      "key": "interval",
+      "type": "select",
+      "label": {
+        "en": "Check of the public address",
+        "fr": "Contrôle de l'adresse publique",
+        "de": "Prüfung der öffentlichen Adresse",
+        "es": "Comprobación de la dirección pública"
+      },
+      "description": {
+        "en": "How often the public address is read. Namecheap itself is only called when a host must change.",
+        "fr": "Fréquence de lecture de l'adresse publique. Namecheap n'est appelé que lorsqu'un hôte doit changer.",
+        "de": "Wie oft die öffentliche Adresse gelesen wird. Namecheap selbst wird nur aufgerufen, wenn sich ein Host ändern muss.",
+        "es": "Frecuencia de lectura de la dirección pública. Solo se llama a Namecheap cuando un host debe cambiar."
+      },
+      "required": false,
+      "default": "300",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "60",
+          "label": {
+            "en": "Every minute",
+            "fr": "Toutes les minutes",
+            "de": "Jede Minute",
+            "es": "Cada minuto"
+          }
+        },
+        {
+          "value": "300",
+          "label": {
+            "en": "Every 5 minutes",
+            "fr": "Toutes les 5 minutes",
+            "de": "Alle 5 Minuten",
+            "es": "Cada 5 minutos"
+          }
+        },
+        {
+          "value": "900",
+          "label": {
+            "en": "Every 15 minutes",
+            "fr": "Toutes les 15 minutes",
+            "de": "Alle 15 Minuten",
+            "es": "Cada 15 minutos"
+          }
+        },
+        {
+          "value": "1800",
+          "label": {
+            "en": "Every 30 minutes",
+            "fr": "Toutes les 30 minutes",
+            "de": "Alle 30 Minuten",
+            "es": "Cada 30 minutos"
+          }
+        },
+        {
+          "value": "3600",
+          "label": {
+            "en": "Every hour",
+            "fr": "Toutes les heures",
+            "de": "Jede Stunde",
+            "es": "Cada hora"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Language of the integration texts",
+        "fr": "Langue des textes de l'intégration",
+        "de": "Sprache der Texte der Integration",
+        "es": "Idioma de los textos de la integración"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Used for the feature names (set when a device is added) and the results of the hosts.",
+        "fr": "Pour les noms des fonctionnalités (fixés à l'ajout d'un appareil) et les résultats des hôtes.",
+        "de": "Für die Namen der Funktionen (beim Hinzufügen eines Geräts festgelegt) und die Ergebnisse der Hosts.",
+        "es": "Para los nombres de las funciones (fijados al añadir un dispositivo) y los resultados de los hosts."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "update_now",
+      "label": {
+        "en": "Update now",
+        "fr": "Mettre à jour maintenant",
+        "de": "Jetzt aktualisieren",
+        "es": "Actualizar ahora"
+      },
+      "description": {
+        "en": "Reads the public address and sends every host to Namecheap, even unchanged. At most once a minute.",
+        "fr": "Lit l'adresse publique et envoie chaque hôte à Namecheap, même inchangé. Au plus une fois par minute.",
+        "de": "Liest die öffentliche Adresse und sendet jeden Host an Namecheap, auch unverändert. Höchstens einmal pro Minute.",
+        "es": "Lee la dirección pública y envía cada host a Namecheap, aunque no haya cambiado. Como máximo una vez por minuto."
+      },
+      "timeout_seconds": 90
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "public_ip_changed",
+      "label": {
+        "en": "Namecheap: public address changed",
+        "fr": "Namecheap : adresse publique changée",
+        "de": "Namecheap: öffentliche Adresse geändert",
+        "es": "Namecheap: dirección pública cambiada"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "The public IPv4 address of the home changed (seen at the next check).",
+        "fr": "L'adresse IPv4 publique de la maison a changé (vu au contrôle suivant).",
+        "de": "Die öffentliche IPv4-Adresse deines Zuhauses hat sich geändert (bei der nächsten Prüfung erkannt).",
+        "es": "La dirección IPv4 pública de la casa ha cambiado (detectado en la siguiente comprobación)."
+      },
+      "variables": [
+        {
+          "key": "ip",
+          "type": "string",
+          "label": {
+            "en": "New address",
+            "fr": "Nouvelle adresse",
+            "de": "Neue Adresse",
+            "es": "Nueva dirección"
+          }
+        },
+        {
+          "key": "previous_ip",
+          "type": "string",
+          "label": {
+            "en": "Previous address",
+            "fr": "Adresse précédente",
+            "de": "Vorherige Adresse",
+            "es": "Dirección anterior"
+          }
+        }
+      ]
+    },
+    {
+      "key": "host_updated",
+      "label": {
+        "en": "Namecheap: host updated",
+        "fr": "Namecheap : hôte mis à jour",
+        "de": "Namecheap: Host aktualisiert",
+        "es": "Namecheap: host actualizado"
+      },
+      "description": {
+        "en": "Namecheap pointed a host at a new address.",
+        "fr": "Namecheap a pointé un hôte sur une nouvelle adresse.",
+        "de": "Namecheap hat einen Host auf eine neue Adresse gesetzt.",
+        "es": "Namecheap ha apuntado un host a una nueva dirección."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Host",
+            "fr": "Hôte",
+            "de": "Host",
+            "es": "Host"
+          },
+          "required": false
+        }
+      ],
+      "variables": [
+        {
+          "key": "name",
+          "type": "string",
+          "label": {
+            "en": "Host",
+            "fr": "Hôte",
+            "de": "Host",
+            "es": "Host"
+          }
         },
         {
-          "key": "target",
+          "key": "ip",
+          "type": "string",
+          "label": {
+            "en": "New address",
+            "fr": "Nouvelle adresse",
+            "de": "Neue Adresse",
+            "es": "Nueva dirección"
+          }
+        }
+      ]
+    },
+    {
+      "key": "update_failed",
+      "label": {
+        "en": "Namecheap: update failed",
+        "fr": "Namecheap : mise à jour échouée",
+        "de": "Namecheap: Aktualisierung fehlgeschlagen",
+        "es": "Namecheap: actualización fallida"
+      },
+      "description": {
+        "en": "A host could not be updated: once per error, not at every retry.",
+        "fr": "Un hôte n'a pas pu être mis à jour : une fois par erreur, pas à chaque essai.",
+        "de": "Ein Host konnte nicht aktualisiert werden: einmal pro Fehler, nicht bei jedem Versuch.",
+        "es": "No se ha podido actualizar un host: una vez por error, no en cada intento."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Host",
+            "fr": "Hôte",
+            "de": "Host",
+            "es": "Host"
+          },
+          "required": false
+        },
+        {
+          "key": "reason",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "Reason",
+            "fr": "Raison",
+            "de": "Grund",
+            "es": "Motivo"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "password",
+              "label": {
+                "en": "Password refused",
+                "fr": "Mot de passe refusé",
+                "de": "Passwort abgelehnt",
+                "es": "Contraseña rechazada"
+              }
+            },
+            {
+              "value": "domain",
+              "label": {
+                "en": "Domain not found",
+                "fr": "Domaine introuvable",
+                "de": "Domain nicht gefunden",
+                "es": "Dominio no encontrado"
+              }
+            },
+            {
+              "value": "host",
+              "label": {
+                "en": "No such Dynamic DNS record",
+                "fr": "Enregistrement Dynamic DNS absent",
+                "de": "Kein solcher Dynamic-DNS-Eintrag",
+                "es": "Registro Dynamic DNS inexistente"
+              }
+            },
+            {
+              "value": "refused",
+              "label": {
+                "en": "Refused by Namecheap",
+                "fr": "Refusé par Namecheap",
+                "de": "Von Namecheap abgelehnt",
+                "es": "Rechazado por Namecheap"
+              }
+            },
+            {
+              "value": "server",
+              "label": {
+                "en": "Namecheap error",
+                "fr": "Erreur de Namecheap",
+                "de": "Namecheap-Fehler",
+                "es": "Error de Namecheap"
+              }
+            },
+            {
+              "value": "unreachable",
+              "label": {
+                "en": "Namecheap unreachable",
+                "fr": "Namecheap injoignable",
+                "de": "Namecheap nicht erreichbar",
+                "es": "Namecheap inaccesible"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "name",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Host",
+            "fr": "Hôte",
+            "de": "Host",
+            "es": "Host"
+          }
+        },
+        {
+          "key": "reason",
+          "type": "string",
+          "label": {
+            "en": "Reason",
+            "fr": "Raison",
+            "de": "Grund",
+            "es": "Motivo"
+          }
+        },
+        {
+          "key": "error",
+          "type": "string",
+          "label": {
+            "en": "Namecheap answer",
+            "fr": "Réponse de Namecheap",
+            "de": "Antwort von Namecheap",
+            "es": "Respuesta de Namecheap"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "update_now",
+      "label": {
+        "en": "Namecheap: update now",
+        "fr": "Namecheap : mettre à jour maintenant",
+        "de": "Namecheap: jetzt aktualisieren",
+        "es": "Namecheap: actualizar ahora"
       },
-      "timeout_seconds": 15,
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ],
+      "description": {
+        "en": "Sends every host to Namecheap. Fails when none could be updated.",
+        "fr": "Envoie chaque hôte à Namecheap. Échoue si aucun n'a pu être mis à jour.",
+        "de": "Sendet jeden Host an Namecheap. Schlägt fehl, wenn keiner aktualisiert werden konnte.",
+        "es": "Envía cada host a Namecheap. Falla si no se ha podido actualizar ninguno."
+      },
+      "timeout_seconds": 90,
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "updated",
+          "type": "number",
+          "label": {
+            "en": "Hosts up to date",
+            "fr": "Hôtes à jour",
+            "de": "Aktuelle Hosts",
+            "es": "Hosts al día"
+          }
+        },
+        {
+          "key": "failed",
+          "type": "number",
+          "label": {
+            "en": "Hosts in error",
+            "fr": "Hôtes en erreur",
+            "de": "Hosts mit Fehler",
+            "es": "Hosts con error"
+          }
+        },
+        {
+          "key": "ip",
+          "type": "string",
+          "label": {
+            "en": "Public IPv4",
+            "fr": "IPv4 publique",
+            "de": "Öffentliche IPv4",
+            "es": "IPv4 pública"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "status",
+      "label": {
+        "en": "Namecheap Dynamic DNS",
+        "fr": "DNS dynamique Namecheap",
+        "de": "Dynamisches DNS von Namecheap",
+        "es": "DNS dinámico de Namecheap"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Public address, state of each host and an Update now button.",
+        "fr": "Adresse publique, état de chaque hôte et bouton Mettre à jour.",
+        "de": "Öffentliche Adresse, Zustand jedes Hosts und Schaltfläche zum Aktualisieren.",
+        "es": "Dirección pública, estado de cada host y botón Actualizar ahora."
+      },
+      "icon": "globe",
+      "action_timeout_seconds": 90,
+      "settings": [
+        {
+          "key": "show_public_ip",
+          "type": "boolean",
+          "label": {
+            "en": "Show the public address",
+            "fr": "Afficher l'adresse publique",
+            "de": "Öffentliche Adresse anzeigen",
+            "es": "Mostrar la dirección pública"
+          },
+          "required": false,
+          "default": true
+        },
+        {
+          "key": "show_update_button",
+          "type": "boolean",
+          "label": {
+            "en": "Show the Update button",
+            "fr": "Afficher le bouton Mettre à jour",
+            "de": "Schaltfläche Aktualisieren anzeigen",
+            "es": "Mostrar el botón Actualizar"
+          },
+          "required": false,
+          "default": true
+        }
+      ]
     }
   ]
 }
