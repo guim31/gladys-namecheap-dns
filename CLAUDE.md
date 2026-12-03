@@ -16,8 +16,8 @@ its only runtime dependency. It started from the official JavaScript template.
 ```bash
 npm install
 npm test                                  # node --test, the built-in runner
-node --test test/devices.test.js          # one file
-node --test --test-name-pattern "plug"    # tests whose name matches
+node --test test/app.test.js              # one file
+node --test --test-name-pattern "widget"  # tests whose name matches
 npm run lint                              # ESLint
 npm run format:check                      # Prettier, as the CI runs it
 npm run format                            # Prettier, fix in place
@@ -32,15 +32,18 @@ pushing.
 
 ```
 index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+src/app.js                        the integration: timer, check, updates, actions, triggers, widget
+src/namecheap.js                  Namecheap Dynamic DNS: update URL, XML answer → result or error kind
+src/publicIp.js                   public IPv4 from three IP-echo services (two must agree)
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
-gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+src/devices.js                    discovered devices (one per host + public address) and their states
+src/widgets.js                    the dashboard widget (manifest `widgets`)
+src/texts.js                      every text sent to Gladys, in en/fr/de/es
+src/store.js                      state under /data (what Namecheap accepted)
+src/http.js, src/log.js           GET with timeout, failures logged once
+gladys-assistant-integration.json manifest: name, config_schema, actions, triggers, widget...
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys (mandatory)
+test/                             node --test, against the SDK's fake Gladys and a fake Namecheap
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -259,3 +262,23 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## Namecheap Dynamic DNS (ce dépôt)
+
+- API : `GET https://dynamicdns.park-your-domain.com/update?host=&domain=&password=&ip=`. Toujours HTTP 200
+  (servi en `application/json`, déclaré `utf-16`, en fait UTF-8) avec un petit XML : `ErrCount` 0 = succès
+  (`<IP>` = adresse posée), sinon `Err1`. Erreurs vues en vrai : `Passwords do not match`, `Domain name not
+found` (aussi pour un domaine vide), `Invalid IP`. `No Records updated. A record not Found;` (hôte sans
+  enregistrement A + Dynamic DNS) vient des retours d'utilisateurs, pas capturé. Fixtures : `test/fixtures/namecheap`.
+- Pas de réponse « inchangé » chez Namecheap : on n'appelle qu'au changement d'adresse (état sous `/data`), et
+  l'IP envoyée est toujours explicite (`ip=`), lue par `src/publicIp.js` (même logique que gladys-freedns).
+- IPv4 seulement : le Dynamic DNS de Namecheap n'a pas d'AAAA.
+- Un mot de passe Dynamic DNS par domaine : un domaine par installation. Le mot de passe n'est jamais écrit sous
+  `/data` (seulement un hachage court, pour renvoyer les hôtes quand il change) ni dans les logs, et une réponse
+  qui l'écho est caviardée avant analyse.
+- Identifiants : `host:<nom complet>` (`@` → le domaine, `*` → `_wildcard`), `public:home`. Changer de domaine
+  crée de nouveaux appareils, c'est voulu.
+- Champs `secret` jamais `required` : Gladys ne renvoie pas un secret au navigateur, un champ requis bloquerait
+  le réenregistrement du formulaire. Le statut de connexion dit ce qui manque.
+- `onDeviceCreated` : le SDK oublie lui-même les états publiés de l'appareil créé (`_forgetDeviceStates`), et
+  `publishChangedStates` les renvoie ; ceux des autres appareils ne repartent pas (normal).

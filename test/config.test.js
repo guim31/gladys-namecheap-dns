@@ -1,33 +1,84 @@
-import { test } from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeConfig, DEFAULT_CONFIG } from '../src/config.js';
+import {
+  DEFAULT_CONFIG,
+  hostId,
+  normalizeConfig,
+  parseDomain,
+  parseHost,
+  parseHosts,
+} from '../src/config.js';
+import { PASSWORD } from './helpers/fakeNamecheap.js';
 
-test('normalizeConfig returns the defaults when called with no argument', () => {
-  assert.deepEqual(normalizeConfig(), DEFAULT_CONFIG);
+test('the domain: lower case, without scheme, path or final dot', () => {
+  assert.equal(parseDomain(' Example.COM '), 'example.com');
+  assert.equal(parseDomain('https://www.example.co.uk/path?x'), 'example.co.uk');
+  assert.equal(parseDomain('www.example.com'), 'example.com');
+  assert.equal(parseDomain('www.com'), 'www.com');
+  assert.equal(parseDomain('Bücher.ch'), 'xn--bcher-kva.ch');
+  assert.equal(parseDomain('example.com.'), 'example.com');
+  for (const wrong of ['', 'example', 'exa mple.com', '-bad.com', 'a..com', 42]) {
+    assert.equal(parseDomain(wrong), null, String(wrong));
+  }
 });
 
-test('normalizeConfig keeps user values over the defaults', () => {
-  const config = normalizeConfig({ latitude: 45.5, longitude: -73.6, unit: 'fahrenheit' });
-  assert.equal(config.latitude, 45.5);
-  assert.equal(config.longitude, -73.6);
-  assert.equal(config.unit, 'fahrenheit');
+test('a host: relative or full, apex, wildcard, subdomains', () => {
+  assert.equal(parseHost('@', 'example.com'), '@');
+  assert.equal(parseHost('Example.com', 'example.com'), '@');
+  assert.equal(parseHost('WWW', 'example.com'), 'www');
+  assert.equal(parseHost('www.example.com.', 'example.com'), 'www');
+  assert.equal(parseHost('*', 'example.com'), '*');
+  assert.equal(parseHost('*.lab', 'example.com'), '*.lab');
+  assert.equal(parseHost('nas.lab', 'example.com'), 'nas.lab');
+  for (const wrong of ['a*', 'x.*', '!!', 'a b', '-a', '@@', '_wildcard', 'x._wildcard']) {
+    assert.equal(parseHost(wrong, 'example.com'), null, wrong);
+  }
 });
 
-test('normalizeConfig coerces numeric strings coming from a form', () => {
-  const config = normalizeConfig({ latitude: '48.8', longitude: '2.3', poll_frequency: '600' });
-  assert.equal(config.latitude, 48.8);
-  assert.equal(config.longitude, 2.3);
-  assert.equal(config.poll_frequency, 600);
-  assert.equal(typeof config.poll_frequency, 'number');
+test('hosts: separated by commas or spaces, duplicates dropped, bad ones counted', () => {
+  assert.deepEqual(parseHosts('@, www;WWW\n* bad! example.com', 'example.com'), {
+    hosts: ['@', 'www', '*'],
+    malformed: 1,
+  });
+  assert.equal(hostId('*', 'example.com'), '_wildcard.example.com');
+  assert.equal(hostId('*.lab', 'example.com'), '_wildcard.lab.example.com');
+  assert.equal(hostId('@', 'example.com'), 'example.com');
 });
 
-test('normalizeConfig falls back to the default for a missing numeric field', () => {
-  const config = normalizeConfig({ unit: 'celsius' });
-  assert.equal(config.poll_frequency, DEFAULT_CONFIG.poll_frequency);
-});
-
-test('GLADYS_PREFER_LOCAL defaults to true and only an explicit false disables it', () => {
-  assert.equal(normalizeConfig().GLADYS_PREFER_LOCAL, true);
-  assert.equal(normalizeConfig({ GLADYS_PREFER_LOCAL: true }).GLADYS_PREFER_LOCAL, true);
-  assert.equal(normalizeConfig({ GLADYS_PREFER_LOCAL: false }).GLADYS_PREFER_LOCAL, false);
+test('the configuration, with its defaults', () => {
+  const empty = normalizeConfig({});
+  assert.equal(empty.missing, 'noDomain');
+  assert.deepEqual(empty.entries, []);
+  assert.equal(empty.interval_ms, 300000);
+  assert.equal(empty.language, DEFAULT_CONFIG.language);
+  assert.equal(normalizeConfig({ domain: 'example.com' }).missing, 'noPassword');
+  assert.equal(normalizeConfig({ domain: 'nope', password: 'x' }).missing, 'badDomain');
+  const config = normalizeConfig({
+    domain: 'example.com',
+    password: ` ${PASSWORD} `,
+    interval: '3600',
+    language: 'de',
+  });
+  assert.equal(config.missing, null);
+  assert.deepEqual(
+    config.entries.map(({ host, id, name, password }) => [host, id, name, password]),
+    [['@', 'example.com', 'example.com', PASSWORD]],
+    'the default host is the domain itself',
+  );
+  assert.match(config.entries[0].hash, /^[0-9a-f]{12}$/);
+  assert.equal(config.interval_ms, 3600000);
+  assert.equal(normalizeConfig({ interval: '42', language: 'it' }).interval_ms, 300000);
+  assert.equal(normalizeConfig({ language: 'it' }).language, 'fr');
+  const none = normalizeConfig({ domain: 'example.com', password: PASSWORD, hosts: '' });
+  assert.equal(none.noHost, true);
+  const many = Array.from({ length: 30 }, (_, i) => `h${i}`).join(',');
+  assert.equal(
+    normalizeConfig({ domain: 'example.com', password: PASSWORD, hosts: many }).entries.length,
+    9,
+  );
+  assert.equal(
+    normalizeConfig({ domain: 'example.com', password: PASSWORD, hosts: many }).malformed,
+    21,
+    'the hosts beyond 9 are said',
+  );
 });

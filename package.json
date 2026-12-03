@@ -1,8 +1,8 @@
 {
-  "name": "gladys-integration-template-js",
+  "name": "gladys-namecheap-dns",
   "version": "1.0.0",
   "private": true,
-  "description": "Official starter template to build an external integration for Gladys Assistant with the JavaScript SDK.",
+  "description": "Gladys Assistant integration: keeps the hosts of a Namecheap domain pointed at the public IPv4 address of the home (Namecheap Dynamic DNS).",
   "type": "module",
   "main": "index.js",
   "scripts": {
@@ -25,5 +25,9 @@
     "globals": "^17.14.0",
     "prettier": "^3.10.1"
   },
-  "license": "Apache-2.0"
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/guim31/gladys-namecheap-dns.git"
+  }
 }
