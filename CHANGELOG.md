@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-03
+
 ### Added
 
 - Namecheap Dynamic DNS: the hosts of a domain (`@`, `www`, `*`, subdomains)
@@ -25,4 +27,5 @@ the notes of the version's GitHub Release.
 - The connection status says what is missing or what Namecheap refused.
 - Texts and documentation in English, French, German and Spanish.
 
-[Unreleased]: https://github.com/guim31/gladys-namecheap-dns/commits/main
+[Unreleased]: https://github.com/guim31/gladys-namecheap-dns/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-namecheap-dns/releases/tag/v1.0.0
